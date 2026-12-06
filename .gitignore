@@ -46,4 +46,5 @@ next-env.d.ts
 # Database Backups
 /backup/
 *.sql
+!supabase/migrations/*.sql
 node_modules

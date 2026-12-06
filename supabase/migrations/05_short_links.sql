@@ -1,3 +1,5 @@
+-- Short Links table (moved from create_short_links_table.sql at repo root)
+
 -- ============================================================
 -- Short Links Table for Facebook Ad Campaigns
 -- Run this in your Supabase SQL Editor

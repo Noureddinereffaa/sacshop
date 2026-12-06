@@ -49,24 +49,21 @@ export default function AdminDashboard() {
       try {
         const res = await fetch("/api/admin-stats");
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const { orders, products, customers } = await res.json();
+        const { stats: serverStats, recentOrders: recent } = await res.json();
 
-        const activeStatuses = ['confirmed', 'processing', 'shipped', 'delivered'];
-        const sorted = [...orders].sort((a: RecentOrder, b: RecentOrder) =>
+        const sorted = [...(recent || [])].sort((a: RecentOrder, b: RecentOrder) =>
           new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
         );
 
         setStats({
-          totalOrders: orders.length,
-          newOrders: orders.filter((o: RecentOrder) => o.status === "new").length,
-          deliveredOrders: orders.filter((o: RecentOrder) => o.status === "delivered").length,
-          cancelledOrders: orders.filter((o: RecentOrder) => o.status === "cancelled").length,
-          totalRevenue: orders
-            .filter((o: RecentOrder) => activeStatuses.includes(o.status))
-            .reduce((a: number, o: RecentOrder) => a + (o.total_price || 0), 0),
-          totalProducts: products.length,
-          totalCustomers: customers.length,
-          vipCustomers: customers.filter((c: { is_vip: boolean }) => c.is_vip).length,
+          totalOrders: serverStats.totalOrders ?? 0,
+          newOrders: serverStats.newOrders ?? 0,
+          deliveredOrders: serverStats.deliveredOrders ?? 0,
+          cancelledOrders: serverStats.cancelledOrders ?? 0,
+          totalRevenue: serverStats.totalRevenue ?? 0,
+          totalProducts: serverStats.totalProducts ?? 0,
+          totalCustomers: serverStats.totalCustomers ?? 0,
+          vipCustomers: serverStats.vipCustomers ?? 0,
         });
         setRecentOrders(sorted.slice(0, 5));
       } catch (err) {

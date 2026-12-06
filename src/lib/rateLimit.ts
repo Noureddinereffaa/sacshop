@@ -59,6 +59,8 @@ class InMemoryRatelimit {
   private store: Map<string, { count: number; resetAt: number }> = new Map();
   private windowMs: number;
   private maxRequests: number;
+  // Cap the number of tracked IPs so the in-memory fallback can never grow unbounded.
+  private static readonly MAX_ENTRIES = 10000;
 
   constructor(maxRequests: number, windowMs: number) {
     this.maxRequests = maxRequests;
@@ -68,7 +70,20 @@ class InMemoryRatelimit {
   async limit(ip: string): Promise<{ success: boolean; limit: number; remaining: number; reset: number }> {
     const now = Date.now();
     const key = `rl:${ip}`;
-    
+
+    // Opportunistic cleanup: once the store grows large, drop expired entries
+    // and evict the oldest ones to keep memory usage bounded.
+    if (this.store.size > InMemoryRatelimit.MAX_ENTRIES / 2) {
+      for (const [k, v] of this.store) {
+        if (now > v.resetAt) this.store.delete(k);
+      }
+      if (this.store.size > InMemoryRatelimit.MAX_ENTRIES) {
+        const entries = [...this.store.entries()].sort((a, b) => a[1].resetAt - b[1].resetAt);
+        const toEvict = this.store.size - InMemoryRatelimit.MAX_ENTRIES;
+        for (let i = 0; i < toEvict; i++) this.store.delete(entries[i][0]);
+      }
+    }
+
     const record = this.store.get(key);
     
     if (!record || now > record.resetAt) {

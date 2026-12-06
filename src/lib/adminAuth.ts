@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createHmac, timingSafeEqual } from "crypto";
 
-const SESSION_SECRET = process.env.ADMIN_PASSWORD || "sacshopadmin";
+// No default secret: without ADMIN_PASSWORD the app must not accept or create sessions.
+const SESSION_SECRET = process.env.ADMIN_PASSWORD || "";
 
 export function createSessionToken(): string {
+  if (!SESSION_SECRET) throw new Error("ADMIN_PASSWORD is not configured");
   const payload = `admin_${Date.now()}_${createHmac("sha256", SESSION_SECRET)
     .update(String(Date.now()))
     .digest("hex")
@@ -13,7 +15,7 @@ export function createSessionToken(): string {
 }
 
 export function verifySessionToken(token: string | undefined | null): boolean {
-  if (!token) return false;
+  if (!token || !SESSION_SECRET) return false;
   const [encodedPayload, signature] = token.split(".");
   if (!encodedPayload || !signature) return false;
 

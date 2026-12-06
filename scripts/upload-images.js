@@ -3,9 +3,14 @@ const path = require('path');
 const { createClient } = require('@supabase/supabase-js');
 const mime = require('mime-types');
 
-// Get credentials from environment or fallback to user's Coolify credentials
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://supabasekong-x11r5k1z2xfuwwrv4ez3mjcl.195.201.119.89.sslip.io';
-const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJzdXBhYmFzZSIsImlhdCI6MTc3OTgzOTg4MCwiZXhwIjo0OTM1NTEzNDgwLCJyb2xlIjoic2VydmljZV9yb2xlIn0.fjXyj4T4deGlG5sjmSSw3SZzMMy8MdriyUa3vIdCfKY';
+// Credentials come from the environment only — never hardcoded.
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+if (!supabaseUrl || !supabaseServiceKey) {
+  console.error('Error: Set NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in the environment. Hardcoded credentials are not allowed.');
+  process.exit(1);
+}
 
 const supabase = createClient(supabaseUrl, supabaseServiceKey);
 const backupDir = path.join(__dirname, '..', 'backup', 'storage');

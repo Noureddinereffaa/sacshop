@@ -48,3 +48,4 @@ next-env.d.ts
 *.sql
 !supabase/migrations/*.sql
 node_modules
+# CI trigger: validate typecheck + build before merge (no-op comment)

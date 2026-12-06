@@ -2,8 +2,13 @@
 const { createClient } = require('@supabase/supabase-js');
 const env = process.env;
 
-const supabaseUrl = env.NEXT_PUBLIC_SUPABASE_URL || 'http://supabasekong-x11r5k1z2xfuwwrv4ez3mjcl.195.201.119.89.sslip.io';
-const supabaseKey = env.SUPABASE_SERVICE_ROLE_KEY || 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJzdXBhYmFzZSIsImlhdCI6MTc3OTgzOTg4MCwiZXhwIjo0OTM1NTEzNDgwLCJyb2xlIjoic2VydmljZV9yb2xlIn0.fjXyj4T4deGlG5sjmSSw3SZzMMy8MdriyUa3vIdCfKY';
+const supabaseUrl = env.NEXT_PUBLIC_SUPABASE_URL;
+const supabaseKey = env.SUPABASE_SERVICE_ROLE_KEY;
+
+if (!supabaseUrl || !supabaseKey) {
+  console.error('Error: Set NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in the environment. Hardcoded credentials are not allowed.');
+  process.exit(1);
+}
 
 const supabase = createClient(supabaseUrl, supabaseKey);
 

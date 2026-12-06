@@ -1,16 +1,16 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { useSettingsStore } from "@/store/settingsStore";
 import { useCartStore } from "@/store/cartStore";
 
 export default function SettingsProvider({ children, initialSettings }: { children: React.ReactNode; initialSettings?: any }) {
   const { setSettings } = useSettingsStore();
   const { setDiscountConfig, setCustomerStatus, setAppliedVipOffer } = useCartStore();
-  const initialized = useRef(false);
-
-  // Synchronous initialization for SSR Hydration
-  if (!initialized.current) {
+  // Initialize inside useEffect: updating a Zustand store during render
+  // triggers React's "Cannot update a component while rendering a different
+  // component" warning and can cause hydration issues.
+  useEffect(() => {
     if (initialSettings) {
       const s = initialSettings;
       setSettings(
@@ -35,8 +35,8 @@ export default function SettingsProvider({ children, initialSettings }: { childr
       // If no initial settings (e.g. SSR fetch failed), at least unblock the UI
       useSettingsStore.setState({ isLoaded: true });
     }
-    initialized.current = true;
-  }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     async function checkVIP() {

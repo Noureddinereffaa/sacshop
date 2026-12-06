@@ -31,11 +31,13 @@ export async function GET(
     return NextResponse.redirect(`${SITE_URL}/`, 302);
   }
 
-  // Fire-and-forget click increment
+  // Fire-and-forget click increment — always attach a .catch so a failed
+  // update can never become an unhandled rejection that crashes Node.
   sb.from("short_links")
-    .update({ clicks: data.clicks + 1 })
+    .update({ clicks: (data.clicks || 0) + 1 })
     .eq("slug", slug)
-    .then(() => {});
+    .then(() => {})
+    .catch((err: unknown) => console.warn("[short-links] click increment failed:", err));
 
   const userAgent = req.headers.get("user-agent") || "";
   const isFacebookApp = /FBAN|FBAV|Instagram|Mobile\/FB/i.test(userAgent);

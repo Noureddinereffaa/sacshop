@@ -19,8 +19,16 @@ export async function POST(request: NextRequest) {
 
     const { password } = await request.json();
 
-    // Server-side only — never exposed to the browser
-    const adminPassword = process.env.ADMIN_PASSWORD || "sacshopadmin";
+    // Server-side only — never exposed to the browser.
+    // No default password: refuse authentication when ADMIN_PASSWORD is missing.
+    const adminPassword = process.env.ADMIN_PASSWORD;
+    if (!adminPassword) {
+      console.error("[Admin Auth] ADMIN_PASSWORD is not configured on the server");
+      return NextResponse.json(
+        { success: false, error: "الخادم غير مهيأ: لم يتم ضبط ADMIN_PASSWORD" },
+        { status: 500 }
+      );
+    }
 
     if (password === adminPassword) {
       // Generate a signed session token (HMAC) — cannot be forged without the secret

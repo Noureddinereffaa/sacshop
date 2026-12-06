@@ -18,25 +18,55 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Supabase not configured" }, { status: 500 });
   }
 
-  const [ordersRes, productsRes, customersRes] = await Promise.all([
-    sb.from("orders").select("*"),
-    sb.from("products").select("id").eq("is_published", true),
-    sb.from("customers").select("id, is_vip"),
+  const activeStatuses = ["confirmed", "processing", "shipped", "delivered"];
+
+  // Count rows server-side (head requests) instead of fetching full tables:
+  // select("*") on a growing orders table eventually exhausts server memory.
+  const countOf = async (query: ReturnType<typeof sb.from>): Promise<number> => {
+    const { count, error } = await query;
+    if (error) {
+      console.error("[Admin Stats] count error:", error.message, error.code);
+      return 0;
+    }
+    return count || 0;
+  };
+
+  const [totalOrders, newOrders, deliveredOrders, cancelledOrders, activePricesRes, totalProducts, totalCustomers, vipCustomers, recentRes] = await Promise.all([
+    countOf(sb.from("orders").select("id", { count: "exact", head: true })),
+    countOf(sb.from("orders").select("id", { count: "exact", head: true }).eq("status", "new")),
+    countOf(sb.from("orders").select("id", { count: "exact", head: true }).eq("status", "delivered")),
+    countOf(sb.from("orders").select("id", { count: "exact", head: true }).eq("status", "cancelled")),
+    // Only the price column — never the full rows
+    sb.from("orders").select("total_price").in("status", activeStatuses),
+    countOf(sb.from("products").select("id", { count: "exact", head: true }).eq("is_published", true)),
+    countOf(sb.from("customers").select("id", { count: "exact", head: true })),
+    countOf(sb.from("customers").select("id", { count: "exact", head: true }).eq("is_vip", true)),
+    sb.from("orders")
+      .select("id, order_number, customer_name, customer_phone, total_price, status, created_at")
+      .order("created_at", { ascending: false })
+      .limit(5),
   ]);
 
-  if (ordersRes.error) {
-    console.error("[Admin Stats] orders error:", ordersRes.error.message, ordersRes.error.code);
-  }
-  if (productsRes.error) {
-    console.error("[Admin Stats] products error:", productsRes.error.message, productsRes.error.code);
-  }
-  if (customersRes.error) {
-    console.error("[Admin Stats] customers error:", customersRes.error.message, customersRes.error.code);
+  if (recentRes.error) {
+    console.error("[Admin Stats] recent orders error:", recentRes.error.message, recentRes.error.code);
   }
 
+  const totalRevenue = (activePricesRes.data || []).reduce(
+    (a: number, o: { total_price: number | null }) => a + (o.total_price || 0),
+    0
+  );
+
   return NextResponse.json({
-    orders: ordersRes.data || [],
-    products: productsRes.data || [],
-    customers: customersRes.data || [],
+    stats: {
+      totalOrders,
+      newOrders,
+      deliveredOrders,
+      cancelledOrders,
+      totalRevenue,
+      totalProducts,
+      totalCustomers,
+      vipCustomers,
+    },
+    recentOrders: recentRes.data || [],
   });
 }

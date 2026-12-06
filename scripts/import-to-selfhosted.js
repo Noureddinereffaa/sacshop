@@ -23,7 +23,7 @@ async function run() {
   console.log('==================================================\n');
 
   // 1. Setup credentials
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || process.argv[2] || 'http://supabasekong-x11r5k1z2xfuwwrv4ez3mjcl.195.201.119.89.sslip.io';
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || process.argv[2];
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.argv[3];
 
   if (!supabaseUrl || !serviceRoleKey) {

@@ -33,9 +33,11 @@ export async function GET(
 
   // Fire-and-forget click increment — always attach a .catch so a failed
   // update can never become an unhandled rejection that crashes Node.
-  sb.from("short_links")
-    .update({ clicks: (data.clicks || 0) + 1 })
-    .eq("slug", slug)
+  Promise.resolve(
+    sb.from("short_links")
+      .update({ clicks: (data.clicks || 0) + 1 })
+      .eq("slug", slug)
+  )
     .then(() => {})
     .catch((err: unknown) => console.warn("[short-links] click increment failed:", err));
 

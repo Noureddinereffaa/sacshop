@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
   // Count rows server-side (head requests) instead of fetching full tables:
   // select("*") on a growing orders table eventually exhausts server memory.
   const countOf = async (
-    query: PromiseLike<{ count: number | null; error: { message: string } | null }>
+    query: PromiseLike<{ count: number | null; error: { message: string; code?: string } | null }>
   ): Promise<number> => {
     const { count, error } = await query;
     if (error) {
